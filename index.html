@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VOID</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body class="page">
+
+  <!-- subtle animated background -->
+  <div class="bg-move" id="bg"></div>
+
+  <!-- center content -->
+  <div class="center-content">
+    <h1 class="logo drop">VOID</h1>
+    <button class="primary-btn drop delay" id="accessBtn">Access</button>
+  </div>
+
+  <script src="js/script.js"></script>
+  <script>
+  // Access button logic with about:blank URL cloaking
+  document.getElementById('accessBtn').addEventListener('click', () => {
+    // Open a new blank tab
+    const newTab = window.open('', '_blank');
+    if (!newTab) {
+      alert('Pop-up blocked! Please allow pop-ups for this site.');
+      return;
+    }
+
+    // Get the full URL to home.html (works on Netlify and localhost)
+    const homeUrl = new URL('home.html', window.location.href).href;
+
+    // Write a page that loads home.html in a fullscreen iframe
+    // This keeps the URL as about:blank permanently
+    newTab.document.write(`
+      <html>
+        <head>
+          <title>VOID</title>
+          <meta name="viewport" content="width=device-width, initial-scale=1.0">
+          <style>
+            * { 
+              margin: 0; 
+              padding: 0; 
+              box-sizing: border-box;
+            }
+            body, html { 
+              height: 100%; 
+              overflow: hidden;
+            }
+            iframe {
+              width: 100%;
+              height: 100%;
+              border: none;
+              display: block;
+            }
+          </style>
+        </head>
+        <body>
+          <iframe src="${homeUrl}" allowfullscreen></iframe>
+        </body>
+      </html>
+    `);
+    newTab.document.close();
+
+    // Redirect current tab to Google (cloaking)
+    setTimeout(() => {
+      window.location.replace('https://google.com');
+    }, 100);
+  });
+  </script>
+
+</body>
+</html>

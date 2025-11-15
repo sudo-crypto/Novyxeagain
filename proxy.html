@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>VOID — Web</title>
+<link rel="stylesheet" href="css/style.css">
+<style>
+  /* Minimal proxy-specific styles */
+  .proxy-container {
+    position: relative;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    padding: 2rem;
+  }
+
+  .search-container {
+    width: min(600px, 90%);
+    text-align: center;
+  }
+
+  /* Glitchy VOID text */
+  .search-container h1 {
+    font-size: 2.5rem;
+    margin-bottom: 2rem;
+    letter-spacing: 4px;
+    font-weight: 300;
+    position: relative;
+    animation: glitch 3s infinite;
+  }
+
+  .search-container h1::before,
+  .search-container h1::after {
+    content: 'VOID';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  .search-container h1::before {
+    animation: glitch-1 2.5s infinite;
+    color: rgba(255, 255, 255, 0.5);
+    z-index: -1;
+  }
+
+  .search-container h1::after {
+    animation: glitch-2 3s infinite;
+    color: rgba(255, 255, 255, 0.3);
+    z-index: -2;
+  }
+
+  @keyframes glitch {
+    0%, 100% { transform: translate(0); }
+    20% { transform: translate(-2px, 2px); }
+    40% { transform: translate(-2px, -2px); }
+    60% { transform: translate(2px, 2px); }
+    80% { transform: translate(2px, -2px); }
+  }
+
+  @keyframes glitch-1 {
+    0%, 100% { transform: translate(0); opacity: 0.8; }
+    25% { transform: translate(-3px, -2px); opacity: 0.7; }
+    50% { transform: translate(2px, 3px); opacity: 0.6; }
+    75% { transform: translate(-2px, 2px); opacity: 0.8; }
+  }
+
+  @keyframes glitch-2 {
+    0%, 100% { transform: translate(0); opacity: 0.7; }
+    33% { transform: translate(3px, 2px); opacity: 0.6; }
+    66% { transform: translate(-2px, -3px); opacity: 0.8; }
+  }
+
+  .search-box {
+    position: relative;
+    width: 100%;
+    margin-bottom: 1.5rem;
+  }
+
+  /* Mouse-following glow border effect */
+  .search-input {
+    width: 100%;
+    padding: 18px 24px;
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 50px;
+    color: #fff;
+    font-size: 16px;
+    outline: none;
+    transition: background 0.3s ease;
+    font-family: inherit;
+    position: relative;
+    z-index: 2;
+  }
+
+  /* Glow overlay that follows mouse */
+  .search-box::before {
+    content: '';
+    position: absolute;
+    top: -2px;
+    left: -2px;
+    right: -2px;
+    bottom: -2px;
+    border-radius: 50px;
+    background: radial-gradient(
+      600px circle at var(--mouse-x, 50%) var(--mouse-y, 50%),
+      rgba(255, 255, 255, 0.4),
+      transparent 40%
+    );
+    opacity: 0;
+    transition: opacity 0.3s ease;
+    z-index: 1;
+    pointer-events: none;
+  }
+
+  .search-box:hover::before {
+    opacity: 1;
+  }
+
+  .search-input::placeholder {
+    color: rgba(255,255,255,0.4);
+  }
+
+  .search-input:focus {
+    background: rgba(255,255,255,0.05);
+  }
+
+  .search-suggestions {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  .suggestion-btn {
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(255,255,255,0.08);
+    color: rgba(255,255,255,0.7);
+    padding: 8px 20px;
+    border-radius: 20px;
+    font-size: 14px;
+    cursor: none;
+    transition: all 0.2s ease;
+    font-family: inherit;
+  }
+
+  .suggestion-btn:hover {
+    background: rgba(255,255,255,0.08);
+    color: #fff;
+    border-color: rgba(255,255,255,0.15);
+  }
+
+  /* Proxy iframe container */
+  .proxy-frame {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 5;
+    display: none;
+    background: #000;
+  }
+
+  .proxy-frame.active {
+    display: block;
+  }
+
+  .proxy-frame iframe {
+    width: 100%;
+    height: 100%;
+    border: none;
+  }
+
+  /* Loading indicator */
+  .loading {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 999;
+    display: none;
+    color: #fff;
+    font-size: 1.2rem;
+    letter-spacing: 2px;
+  }
+
+  .loading.active {
+    display: block;
+  }
+
+  /* Back button */
+  .back-btn {
+    position: fixed;
+    top: 20px;
+    left: 20px;
+    z-index: 999;
+    background: rgba(0,0,0,0.6);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255,255,255,0.1);
+    color: #fff;
+    padding: 10px 20px;
+    border-radius: 25px;
+    cursor: none;
+    transition: all 0.2s ease;
+    display: none;
+    font-family: inherit;
+    font-size: 14px;
+  }
+
+  .back-btn.active {
+    display: block;
+  }
+
+  .back-btn:hover {
+    background: rgba(255,255,255,0.1);
+    border-color: rgba(255,255,255,0.2);
+  }
+</style>
+</head>
+<body class="page proxy-page">
+  <div class="bg-move" id="bg"></div>
+
+  <!-- Search Interface -->
+  <div class="proxy-container" id="searchInterface">
+    <div class="search-container">
+      <h1>VOID</h1>
+      <div class="search-box" id="searchBox">
+        <input 
+          type="text" 
+          class="search-input" 
+          id="proxyInput" 
+          placeholder="Search or enter URL"
+          autocomplete="off"
+        />
+      </div>
+      <div class="search-suggestions">
+        <button class="suggestion-btn" data-url="https://www.google.com">Google</button>
+        <button class="suggestion-btn" data-url="https://www.youtube.com">YouTube</button>
+        <button class="suggestion-btn" data-url="https://discord.com">Discord</button>
+        <button class="suggestion-btn" data-url="https://reddit.com">Reddit</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Proxy Frame -->
+  <div class="proxy-frame" id="proxyFrame">
+    <iframe id="proxyIframe" src="about:blank"></iframe>
+  </div>
+
+  <!-- Loading -->
+  <div class="loading" id="loading">LOADING...</div>
+
+  <!-- Back Button -->
+  <button class="back-btn" id="backBtn">← Back to Search</button>
+
+  <div id="navbar-container"></div>
+
+  <script src="js/script.js"></script>
+  <script src="/uv/uv.bundle.js"></script>
+  <script src="/uv/uv.config.js"></script>
+  <script>
+    console.log('🔧 Proxy page script started');
+    
+    loadNavbar();
+
+    // Fade in
+    document.body.classList.remove('fade-out');
+    document.body.classList.add('fade-in');
+
+    const input = document.getElementById('proxyInput');
+    const searchInterface = document.getElementById('searchInterface');
+    const proxyFrame = document.getElementById('proxyFrame');
+    const proxyIframe = document.getElementById('proxyIframe');
+    const loading = document.getElementById('loading');
+    const backBtn = document.getElementById('backBtn');
+    const searchBox = document.getElementById('searchBox');
+
+    console.log('🔧 Elements found:', {input, searchInterface, proxyFrame});
+
+    // Mouse-following glow effect
+    searchBox.addEventListener('mousemove', (e) => {
+      const rect = searchBox.getBoundingClientRect();
+      const x = ((e.clientX - rect.left) / rect.width) * 100;
+      const y = ((e.clientY - rect.top) / rect.height) * 100;
+      searchBox.style.setProperty('--mouse-x', x + '%');
+      searchBox.style.setProperty('--mouse-y', y + '%');
+    });
+
+    // Register service worker
+    let swReady = false;
+    
+    async function registerSW() {
+      console.log('🔧 Starting service worker registration...');
+      
+      if ('serviceWorker' in navigator) {
+        console.log('✅ Service Worker API available');
+        try {
+          console.log('🔧 Registering /sw.js with scope /service/');
+          const registration = await navigator.serviceWorker.register('/sw.js', {
+            scope: '/service/',
+          });
+          
+          console.log('🔧 Registration successful:', registration);
+          
+          // Wait for the service worker to become active
+          if (registration.active) {
+            swReady = true;
+            console.log('✅ Service Worker ready (already active)');
+          } else if (registration.installing) {
+            console.log('🔧 Service Worker installing, waiting...');
+            registration.installing.addEventListener('statechange', function() {
+              console.log('🔧 Service Worker state changed to:', this.state);
+              if (this.state === 'activated') {
+                swReady = true;
+                console.log('✅ Service Worker ready (newly activated)');
+              }
+            });
+          } else if (registration.waiting) {
+            console.log('🔧 Service Worker waiting, skipping waiting...');
+            registration.waiting.postMessage({ type: 'SKIP_WAITING' });
+            swReady = true;
+            console.log('✅ Service Worker ready (from waiting)');
+          }
+        } catch (err) {
+          console.error('❌ Service Worker registration failed:', err);
+        }
+      } else {
+        console.error('❌ Service Worker API not available');
+      }
+    }
+
+    registerSW();
+
+    // Handle URL submission with Ultraviolet
+    function navigateToUrl(urlInput) {
+      let url = urlInput.trim();
+      
+      if (!url) return;
+      
+      // Check if service worker is ready
+      if (!swReady) {
+        alert('Please wait for the proxy to initialize...');
+        return;
+      }
+
+      // If it doesn't look like a URL, treat it as a Brave search
+      if (!url.includes('.') && !url.startsWith('http')) {
+        url = `https://search.brave.com/search?q=${encodeURIComponent(url)}`;
+      } 
+      // Add https:// if no protocol
+      else if (!url.startsWith('http://') && !url.startsWith('https://')) {
+        url = 'https://' + url;
+      }
+
+      // Show loading
+      loading.classList.add('active');
+      
+      // Hide search interface
+      searchInterface.style.display = 'none';
+      
+      // Show proxy frame
+      proxyFrame.classList.add('active');
+      backBtn.classList.add('active');
+      
+      // Encode URL with Ultraviolet
+      try {
+        const encodedUrl = __uv$config.prefix + __uv$config.encodeUrl(url);
+        console.log('Navigating to:', encodedUrl);
+        proxyIframe.src = encodedUrl;
+        
+        setTimeout(() => {
+          loading.classList.remove('active');
+        }, 1500);
+      } catch (err) {
+        console.error('UV encoding error:', err);
+        alert('Failed to load URL. Check console for details.');
+        loading.classList.remove('active');
+      }
+    }
+
+    // Enter key to search
+    input.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') {
+        navigateToUrl(input.value);
+      }
+    });
+
+    // Suggestion buttons
+    document.querySelectorAll('.suggestion-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        navigateToUrl(btn.getAttribute('data-url'));
+      });
+    });
+
+    // Back button
+    backBtn.addEventListener('click', () => {
+      proxyFrame.classList.remove('active');
+      backBtn.classList.remove('active');
+      searchInterface.style.display = 'flex';
+      proxyIframe.src = 'about:blank';
+      input.value = '';
+    });
+
+    // Clear placeholder on focus
+    input.addEventListener('focus', () => {
+      input.placeholder = '';
+    });
+
+    input.addEventListener('blur', () => {
+      if (!input.value) {
+        input.placeholder = 'Search or enter URL';
+      }
+    });
+  </script>
+</body>
+</html>
